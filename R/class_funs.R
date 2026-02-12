@@ -97,13 +97,20 @@ predict.drbart <- function(object, xpred, ygrid,
 
   }
   
+  x_dimnames <- if (!is.null(rownames(xpred))) rownames(xpred) else as.character(seq_len(nrow(xpred)))
+  sample_dimnames <- as.character(seq_len(dim(preds)[3]))
+  
   if (type == 'mean') {
     preds <- apply(preds, 2:3, function(all_samples) {
       apply(all_samples, 2, function(sample) {
         get_mean_from_pdf(ygrid, sample)
       })
     })
-    dimnames(preds) <- list(x = xpred, NULL, sample = seq_len(dim(preds)[3]))
+    dimnames(preds) <- list(
+      x = x_dimnames,
+      NULL,
+      sample = sample_dimnames
+    )
   }
   else if (type == 'quantiles') {
     preds <- apply(preds, 2:3, function(all_samples) {
@@ -112,12 +119,18 @@ predict.drbart <- function(object, xpred, ygrid,
       })
     })
     
-    dimnames(preds) <- 
-      list(x = xpred, quantile = quantiles, sample = seq_len(dim(preds)[3]))
+    dimnames(preds) <- list(
+      x = x_dimnames,
+      quantile = as.character(quantiles),
+      sample = sample_dimnames
+    )
   }
   else {
-    dimnames(preds) <- 
-      list(x = xpred, y = ygrid, sample = seq_len(dim(preds)[3]))
+    dimnames(preds) <- list(
+      x = x_dimnames,
+      y = as.character(ygrid),
+      sample = sample_dimnames
+    )
   }
 
   out <- list(preds = preds,
