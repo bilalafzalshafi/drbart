@@ -101,11 +101,16 @@ predict.drbart <- function(object, xpred, ygrid,
   sample_dimnames <- as.character(seq_len(dim(preds)[3]))
   
   if (type == 'mean') {
-    preds <- apply(preds, 2:3, function(all_samples) {
-      apply(all_samples, 2, function(sample) {
-        get_mean_from_pdf(ygrid, sample)
-      })
-    })
+    n_x <- dim(preds)[1]
+    n_samp <- dim(preds)[3]
+    # Evaluate the posterior mean for every (x, sample) slice of the density grid
+    mean_preds <- array(NA_real_, dim = c(n_x, 1, n_samp))
+    for (i in seq_len(n_x)) {
+      for (s in seq_len(n_samp)) {
+        mean_preds[i, 1, s] <- get_mean_from_pdf(ygrid, preds[i, , s])
+      }
+    }
+    preds <- mean_preds
     dimnames(preds) <- list(
       x = x_dimnames,
       NULL,
@@ -113,11 +118,16 @@ predict.drbart <- function(object, xpred, ygrid,
     )
   }
   else if (type == 'quantiles') {
-    preds <- apply(preds, 2:3, function(all_samples) {
-      apply(all_samples, 2, function(sample) {
-        get_q_from_cdf(quantiles, ygrid, sample)
-      })
-    })
+    n_x <- dim(preds)[1]
+    n_samp <- dim(preds)[3]
+    # Turn each posterior CDF (per x, sample) into requested quantiles
+    quant_preds <- array(NA_real_, dim = c(n_x, length(quantiles), n_samp))
+    for (i in seq_len(n_x)) {
+      for (s in seq_len(n_samp)) {
+        quant_preds[i, , s] <- get_q_from_cdf(quantiles, ygrid, preds[i, , s])
+      }
+    }
+    preds <- quant_preds
     
     dimnames(preds) <- list(
       x = x_dimnames,
